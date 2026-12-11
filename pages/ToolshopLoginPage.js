@@ -1,10 +1,12 @@
+import { navigateToolshop } from './toolshopNavigation.js';
+
 export class ToolshopLoginPage {
   constructor(page) {
     this.page = page;
   }
 
   async goto() {
-    await this.page.goto('https://practicesoftwaretesting.com/auth/login');
+    await navigateToolshop(this.page, '/auth/login');
   }
 
   async login(email, password) {

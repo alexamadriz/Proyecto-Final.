@@ -1,3 +1,5 @@
+import { navigateToolshop } from './toolshopNavigation.js';
+
 export class ToolshopHomePage {
   constructor(page) {
     this.page = page;
@@ -5,7 +7,7 @@ export class ToolshopHomePage {
   }
 
   async goto() {
-    await this.page.goto('https://practicesoftwaretesting.com/');
+    await navigateToolshop(this.page, '/');
   }
 
   async searchProduct(query) {
