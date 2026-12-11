@@ -3,6 +3,6 @@ services:
     environment:
       DB_HOST: mariadb
       DATABASE_URL: ""
-    command: ["sh", "-c", "php artisan config:clear && php artisan serve --host=0.0.0.0 --port=8091"]
+    command: ["sh", "-c", "php artisan config:clear && php artisan config:cache && exec php artisan serve --host=0.0.0.0 --port=8091"]
     ports:
       - "8091:8091"
