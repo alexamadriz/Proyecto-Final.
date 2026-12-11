@@ -3,6 +3,8 @@ services:
     environment:
       DB_HOST: mariadb
       DATABASE_URL: ""
+    volumes:
+      - ${GITHUB_WORKSPACE}/ci/toolshop-cors.php:/var/www/config/cors.php:ro
     command: ["sh", "-c", "php artisan config:clear && php artisan config:cache && exec php artisan serve --host=0.0.0.0 --port=8091"]
     ports:
       - "8091:8091"
