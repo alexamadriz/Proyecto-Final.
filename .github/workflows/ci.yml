@@ -68,18 +68,31 @@ jobs:
           fi
 
           ready=0
+          http_status=000
           for attempt in $(seq 1 60); do
-            if curl --connect-timeout 2 --max-time 5 --fail --silent --show-error http://localhost:8091/products?page=1 \
-              --output "$RUNNER_TEMP/toolshop-products.json" &&
+            http_status="$(curl --connect-timeout 2 --max-time 5 --silent \
+              --output "$RUNNER_TEMP/toolshop-products.json" \
+              --write-out '%{http_code}' http://localhost:8091/products?page=1 || true)"
+            if [ "$http_status" = "200" ] &&
               node -e 'const body=JSON.parse(require("node:fs").readFileSync(0,"utf8"));const rows=Array.isArray(body)?body:body.data;if(!Array.isArray(rows)||rows.length===0)process.exit(1)' \
                 < "$RUNNER_TEMP/toolshop-products.json" 2>/dev/null &&
-              curl --connect-timeout 2 --max-time 5 --fail --silent --show-error http://localhost:4200/ --output /dev/null; then
+              curl --connect-timeout 2 --max-time 5 --fail --silent http://localhost:4200/ --output /dev/null; then
               ready=1
+              break
+            fi
+            if [ "$http_status" = "500" ]; then
               break
             fi
             sleep 2
           done
           if [ "$ready" -ne 1 ]; then
+            echo "Toolshop products endpoint returned HTTP $http_status"
+            head -c 1200 "$RUNNER_TEMP/toolshop-products.json" || true
+            echo
+            echo "Recent Laravel application log:"
+            "${compose[@]}" exec --no-TTY laravel-api sh -c 'tail -n 120 storage/logs/laravel.log' || true
+            echo "Toolshop database setup output:"
+            cat "$RUNNER_TEMP/toolshop-seed.log" || true
             "${compose[@]}" logs --no-color --tail=200
             exit 1
           fi
@@ -101,7 +114,7 @@ jobs:
         run: npm run test:api
 
       - name: Run Playwright UI tests
-        if: ${{ always() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
+        if: ${{ always() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' && steps.toolshop_stack.outcome == 'success' }}
         env:
           TOOLSHOP_BASE_URL: http://localhost:4200
           TOOLSHOP_DEMO_EMAIL: customer@practicesoftwaretesting.com
@@ -115,8 +128,16 @@ jobs:
           DISABLE_LOGGING: "true"
         run: |
           mkdir -p reports
-          docker compose --project-name qa-toolshop --file "$RUNNER_TEMP/toolshop-compose.yml" --file docker-compose.qa.yml \
-            logs --no-color --tail=300 > reports/toolshop-containers.log 2>&1 || true
+          compose=(docker compose --project-name qa-toolshop --file "$RUNNER_TEMP/toolshop-compose.yml" --file docker-compose.qa.yml)
+          {
+            echo "=== Toolshop database initialization ==="
+            cat "$RUNNER_TEMP/toolshop-seed.log" || true
+            echo "=== Laravel application log ==="
+            "${compose[@]}" exec --no-TTY laravel-api sh -c 'tail -n 120 storage/logs/laravel.log' || true
+            echo "=== Container logs ==="
+            "${compose[@]}" logs --no-color --tail=300 || true
+          } > reports/toolshop-containers.log 2>&1
+          cat reports/toolshop-containers.log
 
       - name: Upload test reports and evidence
         if: always()
