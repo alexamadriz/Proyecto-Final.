@@ -89,6 +89,8 @@ jobs:
             echo "Toolshop products endpoint returned HTTP $http_status"
             head -c 1200 "$RUNNER_TEMP/toolshop-products.json" || true
             echo
+            echo "Laravel DB_HOST environment and resolved setting:"
+            "${compose[@]}" exec --no-TTY laravel-api sh -c 'printf "DB_HOST=%s\\n" "$DB_HOST"; php artisan config:show database.connections.mysql.host' || true
             echo "Recent Laravel application log:"
             "${compose[@]}" exec --no-TTY laravel-api sh -c 'tail -n 120 storage/logs/laravel.log' || true
             echo "Toolshop database setup output:"
