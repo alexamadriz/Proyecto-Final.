@@ -1,5 +1,7 @@
 services:
   laravel-api:
-    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8091"]
+    environment:
+      DB_HOST: mariadb
+    command: ["sh", "-c", "php artisan config:clear && php artisan serve --host=0.0.0.0 --port=8091"]
     ports:
       - "8091:8091"
