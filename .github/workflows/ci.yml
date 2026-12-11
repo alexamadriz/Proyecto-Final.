@@ -9,12 +9,15 @@ on:
 permissions:
   contents: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   automation-tests:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -30,38 +33,94 @@ jobs:
         id: browser
         run: npx playwright install --with-deps chromium
 
-      - name: Check Toolshop demo credentials
+      - name: Download official Toolshop Compose file
+        id: toolshop_compose
         env:
-          TOOLSHOP_DEMO_EMAIL: ${{ secrets.TOOLSHOP_DEMO_EMAIL }}
-          TOOLSHOP_DEMO_PASSWORD: ${{ secrets.TOOLSHOP_DEMO_PASSWORD }}
+          TOOLSHOP_STACK_REF: d397d9c627691b186497e218436934c196288059
+        run: >-
+          curl --fail --silent --show-error --location
+          "https://raw.githubusercontent.com/testsmith-io/practice-software-testing/${TOOLSHOP_STACK_REF}/docker-compose.prod.yml"
+          --output "$RUNNER_TEMP/toolshop-compose.yml"
+
+      - name: Start and seed local Toolshop
+        id: toolshop_stack
+        if: ${{ always() && steps.install.outcome == 'success' && steps.toolshop_compose.outcome == 'success' }}
+        env:
+          SPRINT: sprint5
+          DISABLE_LOGGING: "true"
         run: |
-          test -n "$TOOLSHOP_DEMO_EMAIL" || { echo "Missing TOOLSHOP_DEMO_EMAIL secret"; exit 1; }
-          test -n "$TOOLSHOP_DEMO_PASSWORD" || { echo "Missing TOOLSHOP_DEMO_PASSWORD secret"; exit 1; }
+          compose=(docker compose --project-name qa-toolshop --file "$RUNNER_TEMP/toolshop-compose.yml")
+          "${compose[@]}" up --pull missing --detach mariadb laravel-api web angular-ui
+
+          seeded=0
+          for attempt in $(seq 1 60); do
+            if "${compose[@]}" exec --no-TTY laravel-api php artisan migrate:fresh --seed --force \
+              > "$RUNNER_TEMP/toolshop-seed.log" 2>&1; then
+              seeded=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$seeded" -ne 1 ]; then
+            cat "$RUNNER_TEMP/toolshop-seed.log"
+            "${compose[@]}" logs --no-color --tail=200
+            exit 1
+          fi
+
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl --connect-timeout 2 --max-time 5 --fail --silent --show-error http://localhost:8091/products?page=1 \
+              --output "$RUNNER_TEMP/toolshop-products.json" &&
+              node -e 'const body=JSON.parse(require("node:fs").readFileSync(0,"utf8"));const rows=Array.isArray(body)?body:body.data;if(!Array.isArray(rows)||rows.length===0)process.exit(1)' \
+                < "$RUNNER_TEMP/toolshop-products.json" 2>/dev/null &&
+              curl --connect-timeout 2 --max-time 5 --fail --silent --show-error http://localhost:4200/ --output /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            "${compose[@]}" logs --no-color --tail=200
+            exit 1
+          fi
 
       - name: Run Newman API collection
         env:
           TESTYARD_SANDBOX_ID: ${{ vars.TESTYARD_SANDBOX_ID }}
-          TOOLSHOP_DEMO_EMAIL: ${{ secrets.TOOLSHOP_DEMO_EMAIL }}
-          TOOLSHOP_DEMO_PASSWORD: ${{ secrets.TOOLSHOP_DEMO_PASSWORD }}
+          TOOLSHOP_API_URL: http://localhost:8091
+          TOOLSHOP_DEMO_EMAIL: customer@practicesoftwaretesting.com
+          TOOLSHOP_DEMO_PASSWORD: welcome01
         run: npm run test:newman
 
       - name: Run Playwright API tests
         env:
           TESTYARD_SANDBOX_ID: ${{ vars.TESTYARD_SANDBOX_ID }}
-          TOOLSHOP_DEMO_EMAIL: ${{ secrets.TOOLSHOP_DEMO_EMAIL }}
-          TOOLSHOP_DEMO_PASSWORD: ${{ secrets.TOOLSHOP_DEMO_PASSWORD }}
+          TOOLSHOP_API_URL: http://localhost:8091
+          TOOLSHOP_DEMO_EMAIL: customer@practicesoftwaretesting.com
+          TOOLSHOP_DEMO_PASSWORD: welcome01
         run: npm run test:api
 
       - name: Run Playwright UI tests
         if: ${{ always() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
         env:
-          TOOLSHOP_DEMO_EMAIL: ${{ secrets.TOOLSHOP_DEMO_EMAIL }}
-          TOOLSHOP_DEMO_PASSWORD: ${{ secrets.TOOLSHOP_DEMO_PASSWORD }}
+          TOOLSHOP_BASE_URL: http://localhost:4200
+          TOOLSHOP_DEMO_EMAIL: customer@practicesoftwaretesting.com
+          TOOLSHOP_DEMO_PASSWORD: welcome01
         run: npm run test:ui
+
+      - name: Save Toolshop container logs
+        if: ${{ always() && steps.toolshop_stack.outcome != 'skipped' }}
+        env:
+          SPRINT: sprint5
+          DISABLE_LOGGING: "true"
+        run: |
+          mkdir -p reports
+          docker compose --project-name qa-toolshop --file "$RUNNER_TEMP/toolshop-compose.yml" \
+            logs --no-color --tail=300 > reports/toolshop-containers.log 2>&1 || true
 
       - name: Upload test reports and evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: qa-test-reports
           path: |
@@ -70,3 +129,10 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Stop local Toolshop
+        if: ${{ always() && steps.toolshop_compose.outcome == 'success' }}
+        env:
+          SPRINT: sprint5
+          DISABLE_LOGGING: "true"
+        run: docker compose --project-name qa-toolshop --file "$RUNNER_TEMP/toolshop-compose.yml" down --volumes --remove-orphans

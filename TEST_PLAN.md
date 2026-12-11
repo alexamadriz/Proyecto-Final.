@@ -16,7 +16,7 @@
 | Aplicación | Uso en el proyecto | Límites |
 |---|---|---|
 | TestYard | API y UI: usuarios de sandbox, formularios, dropdowns y contenido dinámico | Todas las escrituras API incluyen `X-Sandbox`; datos de prueba usan valores ficticios. |
-| Practice Software Testing — Toolshop | API y UI: productos, búsqueda, categorías, marcas y login de demostración | Se usan productos y cuentas de demostración; no se crean pedidos ni se realizan pagos. |
+| Practice Software Testing — Toolshop | API y UI: productos, búsqueda, categorías, marcas y login de demostración | CI usa la instancia local oficial con datos sembrados; no se crean pedidos ni se realizan pagos. Las ejecuciones locales apuntan al sitio público por defecto. |
 
 ## Alcance de pruebas
 
@@ -53,14 +53,14 @@
 ## Datos, autenticación y aislamiento
 
 - TestYard recibe un ID de sandbox único en el header `X-Sandbox`; las pruebas generan usuarios con correos ficticios bajo `example.test` y los eliminan al terminar.
-- Toolshop usa solo una cuenta pública de demostración, suministrada mediante variables locales ignoradas por Git y GitHub Actions Secrets.
+- CI ejecuta Toolshop en contenedores locales con su cuenta de demostración sembrada; las ejecuciones locales pueden usar la cuenta pública por medio de un archivo `.env` ignorado por Git.
 - La prueba negativa de login usa un correo inexistente para no bloquear una cuenta demo.
 - Los casos se ejecutan con un worker de Playwright para evitar colisiones y carga innecesaria sobre los sitios demo.
 
 ## Riesgos y limitaciones
 
 - Las aplicaciones son servicios públicos de práctica; cambios, límites de tasa, mantenimiento o latencia pueden causar fallos temporales.
-- GitHub Actions necesita internet para instalar dependencias, descargar Chromium y llegar a ambos servicios.
-- Las pruebas de login requieren configurar `TOOLSHOP_DEMO_EMAIL` y `TOOLSHOP_DEMO_PASSWORD` como Secrets. Localmente, el caso se omite si faltan; el workflow falla temprano con un mensaje claro.
+- GitHub Actions necesita internet para instalar dependencias, descargar Chromium e imágenes de Docker, y llegar al servicio TestYard.
+- El sitio público de Toolshop presenta protección anti-bot al runner de GitHub Actions; por eso CI ejecuta la aplicación oficial localmente. La primera descarga de imágenes puede aumentar la duración del workflow.
 - El sandbox ID por defecto debe cambiarse si varios estudiantes comparten la misma partición.
 - La estructura del DOM puede cambiar; los Page Objects mantienen los selectores en un lugar central.

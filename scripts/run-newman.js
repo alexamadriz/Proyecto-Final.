@@ -6,6 +6,7 @@ mkdirSync('reports', { recursive: true });
 const envVar = [];
 for (const [key, variable] of [
   ['testyard_sandbox_id', 'TESTYARD_SANDBOX_ID'],
+  ['toolshop_base_url', 'TOOLSHOP_API_URL'],
   ['toolshop_demo_email', 'TOOLSHOP_DEMO_EMAIL'],
   ['toolshop_demo_password', 'TOOLSHOP_DEMO_PASSWORD']
 ]) {

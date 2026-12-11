@@ -17,6 +17,7 @@ El proyecto realiza operaciones CRUD solo en el sandbox aislado de TestYard. En 
 - Node.js 24 y npm
 - Postman y Newman
 - Playwright Test
+- Docker Compose para la instancia local de Toolshop usada en CI
 - GitHub Actions
 
 ## Requisitos
@@ -35,7 +36,7 @@ npm ci
 npx playwright install chromium
 ```
 
-Para el login de Toolshop, configura localmente un archivo `.env` (ignorado por Git) con las credenciales de demostración publicadas en la [documentación oficial de Toolshop](https://api.practicesoftwaretesting.com/api/documentation):
+Para ejecutar las pruebas localmente contra el sitio público, configura un archivo `.env` (ignorado por Git) con la cuenta de demostración publicada por Toolshop:
 
 ```dotenv
 TESTYARD_SANDBOX_ID=qa-final-project-alexamadriz
@@ -66,19 +67,18 @@ Los archivos generados se excluyen del control de versiones. GitHub Actions los 
 
 ## GitHub Actions
 
-Antes de ejecutar el workflow, agrega estas credenciales de la cuenta de demostración en **Settings → Secrets and variables → Actions → Secrets**:
-
-- `TOOLSHOP_DEMO_EMAIL`
-- `TOOLSHOP_DEMO_PASSWORD`
-
 Opcionalmente, configura `TESTYARD_SANDBOX_ID` como variable de Actions. Si no se configura, se usa el identificador por defecto de este proyecto. El sandbox ID no es una contraseña; usa un valor único si lo compartes con otros estudiantes.
 
-El workflow ejecuta Newman, las pruebas API de Playwright y las pruebas UI de Playwright, y carga los reportes incluso si una etapa falla. No despliega aplicaciones.
+El workflow levanta la versión oficial local de Toolshop con Docker Compose, carga sus datos de demostración y ejecuta contra ella las pruebas Toolshop de Newman y Playwright. Esto evita depender del sitio público, que devuelve HTTP 403 al runner de GitHub Actions. Las pruebas de TestYard siguen usando el servicio público.
+
+Las imágenes oficiales se descargan al primer uso y pueden tardar varios minutos. El workflow elimina los contenedores y volúmenes al terminar, y publica los reportes incluso si una suite falla. No despliega aplicaciones públicamente ni requiere credenciales Toolshop de GitHub Secrets.
 
 ## Referencias
 
 - [TestYard API reference](https://testyard.onrender.com/practice/api-docs)
 - [TestYard OpenAPI document](https://testyard.onrender.com/api/openapi.json)
 - [Toolshop Swagger](https://api.practicesoftwaretesting.com/api/documentation)
+- [Toolshop Docker Compose y cuentas de demostración](https://github.com/testsmith-io/practice-software-testing)
+- [Licencia de Toolshop](https://github.com/testsmith-io/practice-software-testing/blob/main/LICENSE)
 - [Playwright Test](https://playwright.dev/docs/intro)
 - [GitHub Actions](https://docs.github.com/en/actions)

@@ -1,4 +1,4 @@
-const TOOLSHOP_ORIGIN = 'https://practicesoftwaretesting.com';
+const TOOLSHOP_ORIGIN = process.env.TOOLSHOP_BASE_URL || 'https://practicesoftwaretesting.com';
 
 function pagePath(url) {
   try {
@@ -6,6 +6,15 @@ function pagePath(url) {
   } catch {
     return String(url);
   }
+}
+
+function isToolshopHost(hostname) {
+  const configuredHost = new URL(TOOLSHOP_ORIGIN).hostname;
+  return (
+    hostname === configuredHost ||
+    hostname === 'practicesoftwaretesting.com' ||
+    hostname.endsWith('.practicesoftwaretesting.com')
+  );
 }
 
 export async function navigateToolshop(page, path) {
@@ -17,7 +26,7 @@ export async function navigateToolshop(page, path) {
   if (process.env.CI) {
     page.on('requestfailed', (request) => {
       const requestUrl = new URL(request.url());
-      if (requestUrl.hostname.endsWith('practicesoftwaretesting.com')) {
+      if (isToolshopHost(requestUrl.hostname)) {
         failedRequests.push({
           method: request.method(),
           path: requestUrl.pathname,
@@ -30,7 +39,7 @@ export async function navigateToolshop(page, path) {
       const responseUrl = new URL(response.url());
       if (
         response.status() >= 400 &&
-        responseUrl.hostname.endsWith('practicesoftwaretesting.com')
+        isToolshopHost(responseUrl.hostname)
       ) {
         failedResponses.push({
           path: responseUrl.pathname,

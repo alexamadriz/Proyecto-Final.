@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const baseUrl = 'https://api.practicesoftwaretesting.com';
+const baseUrl = process.env.TOOLSHOP_API_URL || 'https://api.practicesoftwaretesting.com';
 
 function rowsFrom(body) {
   if (Array.isArray(body)) return body;
