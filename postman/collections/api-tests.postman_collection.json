@@ -1,0 +1,454 @@
+{
+  "info": {
+    "_postman_id": "8bb654b5-9469-4b65-a1b3-893cd6112c0d",
+    "name": "QA Automation API Tests",
+    "description": "Certification project API checks for TestYard and Toolshop. Use only the isolated TestYard sandbox and Toolshop demo account.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "TestYard API",
+      "item": [
+        {
+          "name": "TY-API-01 List users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TY-API-01: returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"TY-API-01: response contains a paginated data array\", function () { pm.expect(pm.response.json().data).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Sandbox",
+                "value": "{{testyard_sandbox_id}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{testyard_base_url}}/api/users?per_page=1"
+          },
+          "response": []
+        },
+        {
+          "name": "TY-API-02 Create a test user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const runId = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.environment.set(\"testyard_test_email\", `qa-${runId}@example.test`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TY-API-02: returns HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"TY-API-02: response includes an id\", function () { const body = pm.response.json(); pm.expect(body.data.id).to.exist; pm.environment.set(\"testyard_user_id\", body.data.id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Sandbox",
+                "value": "{{testyard_sandbox_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{testyard_base_url}}/api/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"QA Student\",\"job\":\"Automation Tester\",\"email\":\"{{testyard_test_email}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TY-API-03 Retrieve the generated user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TY-API-03: returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"TY-API-03: returned email matches the generated test email\", function () { pm.expect(pm.response.json().data.email).to.eql(pm.environment.get(\"testyard_test_email\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Sandbox",
+                "value": "{{testyard_sandbox_id}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{testyard_base_url}}/api/users/{{testyard_user_id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "TY-API-04 Update the generated user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TY-API-04: returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"TY-API-04: job was updated\", function () { pm.expect(pm.response.json().data.job).to.eql(\"Senior QA Student\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Sandbox",
+                "value": "{{testyard_sandbox_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{testyard_base_url}}/api/users/{{testyard_user_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"QA Student\",\"job\":\"Senior QA Student\",\"email\":\"{{testyard_test_email}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TY-API-05 Delete the generated user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TY-API-05: returns HTTP 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Sandbox",
+                "value": "{{testyard_sandbox_id}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{testyard_base_url}}/api/users/{{testyard_user_id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "TY-API-06 Deleted user is not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TY-API-06: returns HTTP 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Sandbox",
+                "value": "{{testyard_sandbox_id}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{testyard_base_url}}/api/users/{{testyard_user_id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "TY-API-07 Incomplete user is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TY-API-07: returns HTTP 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Sandbox",
+                "value": "{{testyard_sandbox_id}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{testyard_base_url}}/api/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Incomplete QA User\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TY-API-08 Profile requires authentication",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TY-API-08: unauthenticated request returns HTTP 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{testyard_base_url}}/api/auth/profile"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Toolshop API",
+      "item": [
+        {
+          "name": "TS-API-01 List products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TS-API-01: returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"TS-API-01: response includes products\", function () { const body = pm.response.json(); const rows = Array.isArray(body.data) ? body.data : body; pm.expect(rows).to.be.an(\"array\").that.is.not.empty; pm.environment.set(\"toolshop_product_id\", rows[0].id); pm.environment.set(\"toolshop_search_query\", rows[0].name); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{toolshop_base_url}}/products?page=1"
+          },
+          "response": []
+        },
+        {
+          "name": "TS-API-02 Retrieve a product by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TS-API-02: returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"TS-API-02: response includes a product id\", function () { const body = pm.response.json(); pm.expect(body.id || body.data?.id).to.eql(pm.environment.get(\"toolshop_product_id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{toolshop_base_url}}/products/{{toolshop_product_id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "TS-API-03 List categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TS-API-03: returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"TS-API-03: response is JSON\", function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{toolshop_base_url}}/categories"
+          },
+          "response": []
+        },
+        {
+          "name": "TS-API-04 List brands",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TS-API-04: returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"TS-API-04: response is JSON\", function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{toolshop_base_url}}/brands"
+          },
+          "response": []
+        },
+        {
+          "name": "TS-API-05 Search products by name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TS-API-05: returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"TS-API-05: response includes search results\", function () { const body = pm.response.json(); const rows = Array.isArray(body.data) ? body.data : body; const query = pm.environment.get(\"toolshop_search_query\").toLowerCase(); pm.expect(rows).to.be.an(\"array\").that.is.not.empty; pm.expect(rows.some(function (product) { return product.name.toLowerCase().includes(query); })).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{toolshop_base_url}}/products/search?q={{toolshop_search_query}}"
+          },
+          "response": []
+        },
+        {
+          "name": "TS-API-06 Login with demo account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TS-API-06: returns HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"TS-API-06: response includes a bearer token\", function () { const body = pm.response.json(); pm.expect(body.access_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"toolshop_token\", body.access_token); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{toolshop_base_url}}/users/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{toolshop_demo_email}}\",\"password\":\"{{toolshop_demo_password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TS-API-07 Login with an unknown account is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"TS-API-07: returns HTTP 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{toolshop_base_url}}/users/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"qa-no-such-user@example.test\",\"password\":\"NotARealPassword1!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

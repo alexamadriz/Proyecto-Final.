@@ -1,0 +1,69 @@
+name: QA Automation CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  automation-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Check Toolshop demo credentials
+        env:
+          TOOLSHOP_DEMO_EMAIL: ${{ secrets.TOOLSHOP_DEMO_EMAIL }}
+          TOOLSHOP_DEMO_PASSWORD: ${{ secrets.TOOLSHOP_DEMO_PASSWORD }}
+        run: |
+          test -n "$TOOLSHOP_DEMO_EMAIL" || { echo "Missing TOOLSHOP_DEMO_EMAIL secret"; exit 1; }
+          test -n "$TOOLSHOP_DEMO_PASSWORD" || { echo "Missing TOOLSHOP_DEMO_PASSWORD secret"; exit 1; }
+
+      - name: Run Newman API collection
+        env:
+          TESTYARD_SANDBOX_ID: ${{ vars.TESTYARD_SANDBOX_ID }}
+          TOOLSHOP_DEMO_EMAIL: ${{ secrets.TOOLSHOP_DEMO_EMAIL }}
+          TOOLSHOP_DEMO_PASSWORD: ${{ secrets.TOOLSHOP_DEMO_PASSWORD }}
+        run: npm run test:newman
+
+      - name: Run Playwright API tests
+        env:
+          TESTYARD_SANDBOX_ID: ${{ vars.TESTYARD_SANDBOX_ID }}
+          TOOLSHOP_DEMO_EMAIL: ${{ secrets.TOOLSHOP_DEMO_EMAIL }}
+          TOOLSHOP_DEMO_PASSWORD: ${{ secrets.TOOLSHOP_DEMO_PASSWORD }}
+        run: npm run test:api
+
+      - name: Run Playwright UI tests
+        env:
+          TOOLSHOP_DEMO_EMAIL: ${{ secrets.TOOLSHOP_DEMO_EMAIL }}
+          TOOLSHOP_DEMO_PASSWORD: ${{ secrets.TOOLSHOP_DEMO_PASSWORD }}
+        run: npm run test:ui
+
+      - name: Upload test reports and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-test-reports
+          path: |
+            reports/
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
