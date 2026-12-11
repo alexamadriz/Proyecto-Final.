@@ -23,9 +23,11 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        id: install
         run: npm ci
 
       - name: Install Playwright Chromium
+        id: browser
         run: npx playwright install --with-deps chromium
 
       - name: Check Toolshop demo credentials
@@ -51,6 +53,7 @@ jobs:
         run: npm run test:api
 
       - name: Run Playwright UI tests
+        if: ${{ always() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
         env:
           TOOLSHOP_DEMO_EMAIL: ${{ secrets.TOOLSHOP_DEMO_EMAIL }}
           TOOLSHOP_DEMO_PASSWORD: ${{ secrets.TOOLSHOP_DEMO_PASSWORD }}
