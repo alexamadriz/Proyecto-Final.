@@ -50,7 +50,7 @@ jobs:
           DISABLE_LOGGING: "true"
         run: |
           compose=(docker compose --project-name qa-toolshop --file "$RUNNER_TEMP/toolshop-compose.yml" --file docker-compose.qa.yml)
-          "${compose[@]}" up --pull missing --detach mariadb laravel-api angular-ui
+          "${compose[@]}" up --pull missing --detach mariadb laravel-api toolshop-api-web angular-ui
 
           seeded=0
           for attempt in $(seq 1 60); do
@@ -98,32 +98,6 @@ jobs:
             "${compose[@]}" logs --no-color --tail=200
             exit 1
           fi
-
-      - name: Diagnose local Toolshop browser CORS
-        if: ${{ steps.toolshop_stack.outcome == 'success' }}
-        env:
-          SPRINT: sprint5
-          DISABLE_LOGGING: "true"
-        run: |
-          compose=(docker compose --project-name qa-toolshop --file "$RUNNER_TEMP/toolshop-compose.yml" --file docker-compose.qa.yml)
-          echo "Loaded Laravel CORS methods:"
-          "${compose[@]}" exec --no-TTY laravel-api php artisan config:show cors.allowed_methods || true
-
-          echo "Browser-style OPTIONS preflight:"
-          curl --silent --show-error --max-time 10 --request OPTIONS \
-            --header "Origin: http://localhost:4200" \
-            --header "Access-Control-Request-Method: QUERY" \
-            --header "Access-Control-Request-Headers: content-type" \
-            --dump-header - --output /dev/null --write-out "HTTP %{http_code}\\n" \
-            http://localhost:8091/products || true
-
-          echo "Browser-style QUERY response:"
-          curl --silent --show-error --max-time 10 --request QUERY \
-            --header "Origin: http://localhost:4200" \
-            --header "Content-Type: application/json" \
-            --data '{"page":"1"}' \
-            --dump-header - --output /dev/null --write-out "HTTP %{http_code}\\n" \
-            http://localhost:8091/products || true
 
       - name: Run Newman API collection
         env:
