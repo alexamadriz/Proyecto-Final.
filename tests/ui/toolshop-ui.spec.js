@@ -5,7 +5,7 @@ import { ToolshopLoginPage } from '../../pages/ToolshopLoginPage.js';
 test('TS-UI-01: Toolshop home page displays the catalog', async ({ page }) => {
   const home = new ToolshopHomePage(page);
   await home.goto();
-  await expect(page.getByRole('heading', { name: /Practice Software Testing - Toolshop/i })).toBeVisible();
+  await expect(page).toHaveTitle(/Practice Software Testing - Toolshop/i);
   await expect(page.locator('a[href^="/product/"]').first()).toBeVisible({ timeout: 30_000 });
 });
 
