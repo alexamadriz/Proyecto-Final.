@@ -2,13 +2,20 @@
 
 Proyecto de certificación para automatizar pruebas de API y de interfaz en TestYard y Practice Software Testing (Toolshop), con ejecución continua en GitHub Actions.
 
+## Objetivos
+
+- Validar servicios REST con comprobaciones de estado HTTP, formato, estructura de datos y escenarios negativos.
+- Automatizar flujos funcionales de TestYard y Toolshop con Playwright.
+- Ejecutar las colecciones y suites de forma reproducible con Newman, Playwright y GitHub Actions.
+- Conservar reportes y evidencias de ejecución para revisar resultados y fallos.
+
 ## Alcance
 
 - **Newman:** 15 solicitudes de prueba en una colección Postman (8 TestYard y 7 Toolshop).
 - **Playwright API:** 10 escenarios (5 por aplicación).
 - **Playwright UI:** 10 escenarios (5 por aplicación).
-- **CI:** un workflow en `.github/workflows/ci.yml` para `push` y `pull_request` hacia `main`.
-- **Documentación:** [plan de pruebas](TEST_PLAN.md) y [casos de prueba](TEST_CASES.md).
+- **CI:** un workflow en .github/workflows/ci.yml para push y pull_request hacia main.
+- **Documentación:** [plan de pruebas](TEST_PLAN.md), [casos de prueba](TEST_CASES.md) e inventario de endpoints incluido en el plan.
 
 El proyecto realiza operaciones CRUD solo en el sandbox aislado de TestYard. En Toolshop, los escenarios modifican únicamente el estado de sesión de las pruebas; no crean pedidos ni realizan pagos.
 
@@ -22,7 +29,7 @@ El proyecto realiza operaciones CRUD solo en el sandbox aislado de TestYard. En 
 
 ## Requisitos
 
-1. Node.js 24 o superior compatible con `@playwright/test` 1.65.2.
+1. Node.js 24 o superior compatible con @playwright/test 1.65.2.
 2. Git.
 3. Postman, opcional para importar y revisar la colección gráfica.
 4. Acceso a internet para instalar dependencias y ejecutar pruebas contra los sitios de práctica.
@@ -36,7 +43,7 @@ npm ci
 npx playwright install chromium
 ```
 
-Para ejecutar las pruebas localmente contra el sitio público, configura un archivo `.env` (ignorado por Git) con la cuenta de demostración publicada por Toolshop:
+Para ejecutar las pruebas localmente contra el sitio público, configura un archivo .env (ignorado por Git) con la cuenta de demostración publicada por Toolshop:
 
 ```dotenv
 TESTYARD_SANDBOX_ID=qa-final-project-alexamadriz
@@ -55,19 +62,21 @@ npm run test:ui
 npm test
 ```
 
-La colección se encuentra en `postman/collections/api-tests.postman_collection.json`; el ambiente está en `postman/environments/testing.postman_environment.json`. Importa ambos archivos en Postman para revisar o ejecutar la colección manualmente.
+La colección se encuentra en postman/collections/api-tests.postman_collection.json; el ambiente está en postman/environments/testing.postman_environment.json. Importa ambos archivos en Postman para revisar o ejecutar la colección manualmente.
 
 ## Reportes
 
-- Newman: `reports/newman-results.xml` (JUnit).
-- Playwright: `playwright-report/` (reporte HTML).
-- Evidencia de fallos: `test-results/` (traces, capturas y video cuando corresponda).
+- Newman: reports/newman-results.xml (JUnit).
+- Playwright: playwright-report/ (reporte HTML).
+- Evidencia de fallos: test-results/ (traces, capturas y video cuando corresponda).
 
 Los archivos generados se excluyen del control de versiones. GitHub Actions los publica como artifacts de cada ejecución.
 
 ## GitHub Actions
 
-Opcionalmente, configura `TESTYARD_SANDBOX_ID` como variable de Actions. Si no se configura, se usa el identificador por defecto de este proyecto. El sandbox ID no es una contraseña; usa un valor único si lo compartes con otros estudiantes.
+El workflow se ejecuta con cada push o pull request hacia main. [Consulta el workflow y sus ejecuciones en GitHub Actions](https://github.com/alexamadriz/qa-final-project/actions).
+
+Opcionalmente, configura TESTYARD_SANDBOX_ID como variable de Actions. Si no se configura, se usa el identificador de sandbox por defecto de este proyecto. El sandbox ID no es una contraseña; usa un valor único si lo compartes con otros estudiantes.
 
 El workflow levanta la versión oficial local de Toolshop con Docker Compose, carga sus datos de demostración y ejecuta contra ella las pruebas Toolshop de Newman y Playwright. Esto evita depender del sitio público, que devuelve HTTP 403 al runner de GitHub Actions. Las pruebas de TestYard siguen usando el servicio público.
 
