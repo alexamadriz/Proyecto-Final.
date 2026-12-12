@@ -51,6 +51,7 @@ jobs:
         run: |
           compose=(docker compose --project-name qa-toolshop --file "$RUNNER_TEMP/toolshop-compose.yml" --file docker-compose.qa.yml)
           "${compose[@]}" up --pull missing --detach mariadb laravel-api toolshop-api-web angular-ui
+          "${compose[@]}" exec --no-TTY laravel-api sh -c 'php artisan config:clear && php artisan config:cache'
 
           seeded=0
           for attempt in $(seq 1 60); do
