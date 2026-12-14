@@ -73,7 +73,7 @@ Las rutas son relativas a la URL base configurada para cada ambiente. TestYard u
 ## Datos, autenticación y aislamiento
 
 - TestYard recibe un ID de sandbox único en el header X-Sandbox; las pruebas generan usuarios con correos ficticios bajo example.test y los eliminan al terminar.
-- CI ejecuta Toolshop en contenedores locales con su cuenta de demostración sembrada; las ejecuciones locales pueden usar la cuenta pública por medio de un archivo .env ignorado por Git.
+- CI ejecuta Toolshop en contenedores locales con su cuenta de demostración sembrada; las pruebas de login leen TOOLSHOP_DEMO_EMAIL y TOOLSHOP_DEMO_PASSWORD desde los secretos de GitHub Actions. Las ejecuciones locales pueden usar la cuenta pública por medio de un archivo .env ignorado por Git.
 - La prueba negativa de login usa un correo inexistente para no bloquear una cuenta demo.
 - Los casos se ejecutan con un worker de Playwright para evitar colisiones y carga innecesaria sobre los sitios demo.
 

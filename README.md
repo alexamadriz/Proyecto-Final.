@@ -80,7 +80,7 @@ Opcionalmente, configura TESTYARD_SANDBOX_ID como variable de Actions. Si no se 
 
 El workflow levanta la versión oficial local de Toolshop con Docker Compose, carga sus datos de demostración y ejecuta contra ella las pruebas Toolshop de Newman y Playwright. Esto evita depender del sitio público, que devuelve HTTP 403 al runner de GitHub Actions. Las pruebas de TestYard siguen usando el servicio público.
 
-Las imágenes oficiales se descargan al primer uso y pueden tardar varios minutos. El workflow elimina los contenedores y volúmenes al terminar, y publica los reportes incluso si una suite falla. No despliega aplicaciones públicamente ni requiere credenciales Toolshop de GitHub Secrets.
+Las imágenes oficiales se descargan al primer uso y pueden tardar varios minutos. El workflow elimina los contenedores y volúmenes al terminar, y publica los reportes incluso si una suite falla. La cuenta demo de Toolshop se toma de los secretos de Actions TOOLSHOP_DEMO_EMAIL y TOOLSHOP_DEMO_PASSWORD; no guardes sus valores en archivos del repositorio. No despliega aplicaciones públicamente.
 
 ## Referencias
 
